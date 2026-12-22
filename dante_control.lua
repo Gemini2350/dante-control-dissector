@@ -184,7 +184,7 @@ f.stream_ch = ProtoField.uint8("dante_arc.stream_channel", "Channel taken from t
 f.port = ProtoField.uint16("dante_arc.rtp_port", "RTP port", base.DEC)
 f.mcast = ProtoField.ipv4("dante_arc.multicast", "Multicast address")
 f.source = ProtoField.ipv4("dante_arc.source", "Sender of the stream")
-f.session = ProtoField.uint32("dante_arc.session", "SDP session number", base.DEC)
+f.session = ProtoField.string("dante_arc.session", "SDP session id (o= line, 6 bytes at 74)")
 f.tx_count = ProtoField.uint16("dante_arc.tx_count", "TX channels", base.DEC)
 f.rx_count = ProtoField.uint16("dante_arc.rx_count", "RX channels", base.DEC)
 f.name = ProtoField.string("dante_arc.name", "Name")
@@ -450,7 +450,11 @@ DETAIL[0x3201] = function(tvb, tree, reply)
   if reply or not has(tvb, 108, 4) then return end
   tree:add(f.stream_chs, tvb(52, 2))
   tree:add(f.source, tvb(68, 4))
-  tree:add(f.session, tvb(76, 4))
+  -- SDP o= session id: 48-bit value at bytes 74..79 (Dante Controller writes it
+  -- there; checked against 8ch.pcapng: 02c9be55c000 = 3065504972800).
+  local sid = 0
+  for i = 0, 5 do sid = sid * 256 + u8(tvb, 74 + i) end
+  tree:add(f.session, tvb(74, 6), string.format("%d", sid))
   tree:add(f.rx_ch, tvb(96, 2))
   tree:add(f.stream_ch, tvb(102, 1))
   tree:add(f.port, tvb(106, 2))
